@@ -16,7 +16,7 @@ _STYLE = """
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg);
        font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 26rem; margin: 0 auto; padding: 2rem 16px 3rem; }
+main { max-width: 26rem; margin: 0 auto; padding: 2rem 16px 3rem; overflow-wrap: anywhere; }
 h1 { font-size: 1.4rem; margin: 0 0 1rem; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem; }
 label { display: block; font-weight: 600; margin: .9rem 0 .3rem; }
@@ -31,6 +31,7 @@ button.danger { background: var(--bad); color: var(--card); }
 .muted, .hint { color: var(--muted); font-size: .92rem; }
 a { color: var(--accent); }
 hr { border: 0; border-top: 1px solid var(--line); margin: 1.5rem 0; }
+li { margin-bottom: .6rem; }
 """
 
 
@@ -133,6 +134,8 @@ def chooseName(csrf, returnUrl, error=None, value="", current=None, nextChange=N
     note = "<p class=\"hint\">You can change it again once every 30 days.</p>"
     if nextChange:
         note = '<p class="hint">You can next change it on %s.</p>' % _e(nextChange)
+    if current:
+        note += '<p class="hint"><a href="/account">Back to your account</a></p>'
     return page(
         heading,
         """<h1>%s</h1>%s%s

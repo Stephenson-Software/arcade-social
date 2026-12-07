@@ -279,6 +279,18 @@ def _day(millis):
     return time.strftime("%d %B %Y", time.gmtime(millis / 1000.0)).lstrip("0")
 
 
+def _readableRefusal(message):
+    """UserAuth's validation message ("field: message; ...") as sentences,
+    without a field name the message already starts with."""
+    parts = []
+    for part in message.split("; "):
+        field, separator, rest = part.partition(": ")
+        if separator and rest.lower().startswith(field.lower()):
+            part = rest
+        parts.append(part[:1].upper() + part[1:])
+    return "; ".join(parts)
+
+
 def _rejectConstant(name):
     raise ValueError("%s is not allowed" % name)
 
@@ -351,7 +363,15 @@ def makeHandler(social):
                 if self.path.startswith("/v1"):
                     self._json(503, {"error": "sign-in is unavailable right now; try again shortly"})
                 else:
-                    self._html(503, pages.message("Sign-in is unavailable", "Please try again in a minute."))
+                    self._html(
+                        503,
+                        pages.message(
+                            "Sign-in is unavailable",
+                            "Please try again in a minute.",
+                            config.defaultReturn,
+                            "Back to the games",
+                        ),
+                    )
             except Exception:
                 log("unhandled error on %s %s:\n%s" % (self.command, self.path.split("?")[0], traceback.format_exc()))
                 self.close_connection = True
@@ -1355,7 +1375,7 @@ def makeHandler(social):
             try:
                 self._page(path)
             except _PageError as e:
-                self._html(e.status, pages.message("Something went wrong", e.message, "/signin", "Sign in"))
+                self._html(e.status, pages.message("Something went wrong", e.message, "/account", "Your account"))
             except ApiError as e:
                 if e.status == 429:
                     self._html(e.status, pages.message("Please wait", "Too many attempts. Try again later."), e.headers)
@@ -1481,7 +1501,7 @@ def makeHandler(social):
                 again(409, "That username is taken.")
                 return
             except Invalid as e:
-                again(400, e.message)
+                again(400, _readableRefusal(e.message))
                 return
             except Busy as e:
                 again(429, "Sign-up is busy. Try again in a minute.", (("Retry-After", str(e.retryAfter or 60)),))
@@ -1731,7 +1751,8 @@ def makeHandler(social):
                 return
             removed = social.savesStore.deleteGame(player["id"], slug, store)
             log("a player deleted their cloud saves for %s" % slug)
-            self.pageSaves(notice="Deleted %d cloud version(s) of %s. Your browsers' saves are untouched." % (removed, slug))
+            title = getattr(social.registry.get(slug), "title", None) or slug
+            self.pageSaves(notice="Deleted %d cloud version(s) of %s. Your browsers' saves are untouched." % (removed, title))
 
         def postDelete(self):
             fields = self._form()

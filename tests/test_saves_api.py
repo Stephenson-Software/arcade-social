@@ -478,7 +478,7 @@ def test_account_saves_page_download_and_delete(senv):
     refused = client.form("/account/saves/delete", {"slug": "fishe", "store": STORE, "confirm": "nope"}, csrfPage="/account/saves")
     assert refused.status == 400 and counts(senv)["version"] == 1
     deleted = client.form("/account/saves/delete", {"slug": "fishe", "store": STORE, "confirm": "delete"}, csrfPage="/account/saves")
-    assert deleted.status == 200 and "Deleted 1 cloud version" in deleted.text
+    assert deleted.status == 200 and "Deleted 1 cloud version(s) of FishE." in deleted.text
     assert counts(senv)["version"] == 0
 
 
