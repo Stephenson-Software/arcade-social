@@ -262,6 +262,8 @@ def test_register_errors_are_shown(env):
         "/register", {"username": "weakling", "password": "alllowercase", "password2": "alllowercase"}, csrfPage="/register"
     )
     assert weak.status == 400 and "special character" in weak.text
+    # UserAuth's "password: password must ..." is shown as a sentence.
+    assert "Password must contain" in weak.text and "password: password" not in weak.text
 
 
 def test_register_is_rate_limited_per_client(env):

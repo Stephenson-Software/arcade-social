@@ -104,6 +104,11 @@ def test_choose_name_first_time_posts_to_welcome():
     assert "Leaderboards show this name, not your username." in html
     assert "You can change it again once every 30 days." in html
     assert 'value="Dan S"' in html
+    assert "Back to your account" not in html
+
+
+def test_long_names_wrap_instead_of_widening_the_page():
+    assert "overflow-wrap: anywhere" in _text(pages.account("tok", "w" * 50, "W" * 20, _summary(0, 0, 0), "/back"))
 
 
 def test_choose_name_change_posts_to_account_name_and_shows_next_change():
@@ -113,6 +118,7 @@ def test_choose_name_change_posts_to_account_name_and_shows_next_change():
     assert "You are <strong>%s</strong> on the leaderboards." % HOSTILE_ESCAPED in html
     assert "You can next change it on 2026-12-12." in html
     assert "once every 30 days" not in html
+    assert '<a href="/account">Back to your account</a>' in html
     assert "<script" not in html
 
 

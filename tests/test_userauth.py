@@ -376,3 +376,4 @@ def test_the_sign_in_page_shows_503_for_a_reply_that_is_not_valid_http(env):
     response = env.client().signIn("alice")
     assert response.status == 503
     assert "Sign-in is unavailable" in response.text
+    assert "Back to the games</a>" in response.text

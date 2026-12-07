@@ -8,3 +8,4 @@ __pycache__/
 /docs/screenshots/build/
 /docs/screenshots/.darkroom/
 /docs/screenshots/*-tile.jpg
+*.egg-info/

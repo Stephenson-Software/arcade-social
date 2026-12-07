@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- The account and display-name pages no longer scroll sideways on a narrow phone when the name or username is long.
+- The change-display-name page has a link back to the account page.
+- A refused registration shows UserAuth's reason as a sentence, without a doubled field name.
+- The "Sign-in is unavailable" page links back to the games, and other page errors link to the account page
+  instead of the sign-in form.
+- The notice after deleting a game's cloud saves names the game by its title.
+
+## [0.4.0] - 2026-11-24
+
 ### Added
 
 - `registry.py` re-vendored from arcade (arcade#105), so a `games.yaml` that uses arcade's new
