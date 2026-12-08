@@ -5,6 +5,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-07
+
 ### Fixed
 
 - The account and display-name pages no longer scroll sideways on a narrow phone when the name or username is long.
