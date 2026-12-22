@@ -36,9 +36,9 @@ const posts = () => calls.filter((c) => c.method === "POST");
 const settle = () => new Promise((r) => setTimeout(r, 20));
 const GAME = "https://frog.play.danielstephenson.dev/index.html";
 
-test("is under 3 KB and exposes the documented calls", () => {
-  assert.ok(fs.statSync(FILE).size < 3072, `${fs.statSync(FILE).size} bytes`);
-  for (const name of ["submit", "submitScore", "unlock", "whoami", "top", "signIn"]) assert.equal(typeof A[name], "function");
+test("is under 5 KB and exposes the documented calls", () => {
+  assert.ok(fs.statSync(FILE).size < 5120, `${fs.statSync(FILE).size} bytes`);
+  for (const name of ["submit", "submitScore", "unlock", "whoami", "top", "signIn", "personalBest", "keepBest"]) assert.equal(typeof A[name], "function");
   assert.equal(globalThis.ArcadeScores, A);
 });
 
@@ -144,4 +144,81 @@ test("signIn navigates the top window to the service with a return", () => {
   A.signIn();
   assert.deepEqual(calls, [{ top: API + "/signin?return=" + encodeURIComponent(GAME) }]);
   delete globalThis.top;
+});
+
+// ---- personal bests: this browser only
+
+function useStorage(value) {
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, ...value });
+}
+function fakeStorage(initial = {}) {
+  const data = new Map(Object.entries(initial));
+  const store = {
+    getItem: (k) => (data.has(k) ? data.get(k) : null),
+    setItem: (k, v) => data.set(k, String(v)),
+    removeItem: () => assert.fail("nothing is removed"),
+    clear: () => assert.fail("nothing is cleared"),
+  };
+  useStorage({ value: store });
+  return data;
+}
+
+test("keepBest keeps the better value in each order, under its own key, and sends nothing", () => {
+  setUp(GAME);
+  const data = fakeStorage({ "belfry-best": "77" });
+  assert.equal(A.personalBest("most-home"), null);
+  assert.deepEqual(A.keepBest("most-home", 12, "desc"), { best: 12, improved: true });
+  assert.deepEqual(A.keepBest("most-home", 9, "desc"), { best: 12, improved: false });
+  assert.deepEqual(A.keepBest("most-home", 12, "desc"), { best: 12, improved: false });
+  assert.deepEqual(A.keepBest("most-home", 30, "desc"), { best: 30, improved: true });
+  assert.deepEqual(A.keepBest("fastest", 9.5, "asc"), { best: 9.5, improved: true });
+  assert.deepEqual(A.keepBest("fastest", 12, "asc"), { best: 9.5, improved: false });
+  assert.deepEqual(A.keepBest("fastest", 8, "asc"), { best: 8, improved: true });
+  assert.equal(A.personalBest("most-home"), 30);
+  assert.deepEqual([...data], [["belfry-best", "77"], ["arcade-best:most-home", "30"], ["arcade-best:fastest", "8"]]);
+  assert.deepEqual(calls, []);
+});
+
+test("personal bests work off arcade, and a stored value that is not a number counts as none", () => {
+  setUp("http://localhost:8000/");
+  fakeStorage({ "arcade-best:most-home": "lots", "arcade-best:other": "" });
+  assert.equal(A.personalBest("most-home"), null);
+  assert.equal(A.personalBest("other"), null);
+  assert.deepEqual(A.keepBest("most-home", 3, "desc"), { best: 3, improved: true });
+  assert.deepEqual(calls, []);
+});
+
+test("blocked storage keeps the best for the page's lifetime and never throws", () => {
+  setUp(GAME);
+  useStorage({ get: () => { throw new Error("SecurityError"); } });
+  assert.equal(A.personalBest("most-home"), null);
+  assert.deepEqual(A.keepBest("most-home", 5, "desc"), { best: 5, improved: true });
+  assert.deepEqual(A.keepBest("most-home", 4, "desc"), { best: 5, improved: false });
+  assert.equal(A.personalBest("most-home"), 5);
+});
+
+test("a full storage that still reads does not hide the newer best", () => {
+  setUp(GAME);
+  useStorage({ value: { getItem: () => "5", setItem: () => { throw new Error("QuotaExceededError"); } } });
+  assert.deepEqual(A.keepBest("most-home", 8, "desc"), { best: 8, improved: true });
+  assert.equal(A.personalBest("most-home"), 8);
+});
+
+test("a malformed personal best is ignored", () => {
+  setUp(GAME);
+  const data = fakeStorage();
+  for (const args of [["Bad Board", 1, "desc"], ["b-1", "1", "desc"], ["b-1", NaN, "desc"], ["b-1", 1], ["b-1", 1, "up"]]) {
+    assert.equal(A.keepBest(...args), null, JSON.stringify(args));
+  }
+  assert.equal(A.personalBest("../x"), null);
+  assert.equal(data.size, 0);
+});
+
+test("a signed-out player's best is kept and still never sent", async () => {
+  setUp(GAME, { signedIn: false });
+  fakeStorage();
+  A.keepBest("most-home", 40, "desc");
+  await A.submit("most-home", 40);
+  assert.deepEqual(posts(), []);
+  assert.equal(A.personalBest("most-home"), 40);
 });
