@@ -3,7 +3,7 @@
 A one-file browser client for [arcade-social](../../README.md)'s scores and achievements (Stephenson-Software
 RFC 0014 §2), for any game on arcade that is not a tak game: pygbag, Emscripten, CheerpJ or plain JavaScript.
 (tak games use `tak.arcade`, which does the same through the tak runtime.) It has no build step and no
-dependencies, and is under 3 KB.
+dependencies, and is under 5 KB.
 
 **Vendor it.** Copy `arcade-scores.js` into the game's build and load it with a `<script>` tag; do not load it
 from the service. A copy in the game's own origin keeps working under `Cross-Origin-Embedder-Policy: require-corp`
@@ -18,6 +18,8 @@ under Node).
   ArcadeScores.whoami().then(me => { /* null, or {signedIn, displayName} */ });
   ArcadeScores.top("fastest-crossing", 10).then(rows => { /* [{id, rank, displayName, value, achievedAt}] */ });
   someButton.onclick = () => ArcadeScores.signIn();       // top-level navigation to the sign-in page
+  ArcadeScores.keepBest("fastest-crossing", 41.7, "asc"); // {best, improved}: kept in this browser only
+  ArcadeScores.personalBest("fastest-crossing");          // 41.7, or null
 </script>
 ```
 
@@ -28,8 +30,17 @@ under Node).
 | `whoami()` | `GET /v1/session` with credentials, cached for a minute | `{signedIn, displayName}`, or `null` when it cannot be known |
 | `top(board, limit = 10)` | `GET /v1/boards/<this game>/<board>?limit=` (public, `limit` 1–100) | the entries, or `[]` |
 | `signIn()` | Navigates the **top** window to `https://api.play.danielstephenson.dev/signin?return=<this page>` | — |
+| `keepBest(board, value, order)` | Keeps `value` if it beats this browser's best (`order`: `"desc"` higher wins, `"asc"` lower wins) | **synchronously** `{best, improved}`, or `null` for a malformed call |
+| `personalBest(board)` | This browser's best | **synchronously** a number, or `null` |
 
-**Fire-and-forget.** No call ever throws or rejects; the promises are there for a game that wants the answer,
+**Personal bests need no account.** `keepBest` and `personalBest` never use the network: they work signed
+out, offline, off arcade and with the service down. The value is kept in `localStorage` on the game's own
+origin, under `arcade-best:<board>` (no other key is read, written or removed), so it is per browser and goes
+with the browser's site data. Where storage is blocked or full it lasts until the page is closed. A kept best
+is never uploaded; `submit` the score of the run that just ended, as before. A game that already saved a best
+under its own key should keep that key and show the better of the two.
+
+**Fire-and-forget.** No call ever throws or rejects; the network calls' promises are there for a game that wants the answer,
 and a game that ignores them loses nothing. Writes carry `credentials: "include"`,
 `Content-Type: application/json` and `X-Play-Client: 1`, as the service requires.
 

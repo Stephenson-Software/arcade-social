@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- `clients/js/arcade-scores.js` 0.2.0: `keepBest` and `personalBest` keep a personal best in the player's
+  browser (`localStorage`, key `arcade-best:<board>`) with no sign-in and no request to the service. They
+  also work offline and with storage blocked. No server change.
+
 ## [0.4.1] - 2026-12-07
 
 ### Fixed

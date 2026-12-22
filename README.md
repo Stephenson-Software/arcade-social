@@ -664,10 +664,11 @@ Games do not need to hand-write the calls above:
 - **tak games:** `tak.arcade.submitScore(board, value)` / `tak.arcade.unlock(id)` in
   [tak](https://github.com/Stephenson-Software/tak) (the Worker hands each report to the page, which sends it).
 - **Every other kind** (pygbag, Emscripten, CheerpJ, plain JavaScript): vendor
-  [`clients/js/arcade-scores.js`](clients/js/README.md), under 3 KB with no build step:
-  `ArcadeScores.submit`, `unlock`, `whoami`, `top` and `signIn`.
+  [`clients/js/arcade-scores.js`](clients/js/README.md), under 5 KB with no build step:
+  `ArcadeScores.submit`, `unlock`, `whoami`, `top` and `signIn`, plus `keepBest` and `personalBest`
+  (a personal best kept in the player's browser, with no account and no request to this service).
 
-Both send only from a `https://<slug>.play.danielstephenson.dev` page and only for a signed-in player, never
+Both send scores only from a `https://<slug>.play.danielstephenson.dev` page and only for a signed-in player, never
 throw, never block the game, and retry a failed report once.
 
 ## Development
