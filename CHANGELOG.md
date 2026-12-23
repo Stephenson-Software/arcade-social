@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- `/numbers`: how the games are played, for operators only, drawn by arcade (`ARCADE_SOCIAL_NUMBERS_URL`; off
+  unless set).
+- `python -m arcade_social export-activity`: accepted scores, achievements and likes per game per UTC day, as
+  JSON, for the arcade's weekly report. Counts only; accounts hidden from the boards are left out.
+- `clients/js/arcade-scores.js` 0.3.0: `unlock` also announces the achievement to the page as an
+  `arcade:reached` event, signed in or not, and `reached(id)` announces a milestone that is not an
+  achievement. Neither sends anything to the service; arcade keeps a daily total. `unlock(id, true)` credits
+  what a loaded save had already earned without announcing it.
+
 ## [0.4.2] - 2026-12-22
 
 ### Added

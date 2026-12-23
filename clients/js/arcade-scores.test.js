@@ -222,3 +222,35 @@ test("a signed-out player's best is kept and still never sent", async () => {
   assert.deepEqual(posts(), []);
   assert.equal(A.personalBest("most-home"), 40);
 });
+
+test("an unlock a loaded save had already earned is sent but not announced", async () => {
+  const heard = [];
+  globalThis.dispatchEvent = (e) => heard.push(e.detail);
+  if (!globalThis.CustomEvent) globalThis.CustomEvent = class { constructor(type, o) { this.type = type; this.detail = o.detail; } };
+  setUp(GAME);
+  await A.unlock("first-win", true);
+  await settle();
+  assert.equal(posts().length, 1);
+  assert.deepEqual(heard, []);
+});
+
+test("unlock and reached announce to the page, signed in or not, and only unlock calls the service", async () => {
+  const heard = [];
+  globalThis.dispatchEvent = (e) => heard.push([e.type, e.detail]);
+  if (!globalThis.CustomEvent) globalThis.CustomEvent = class { constructor(type, o) { this.type = type; this.detail = o.detail; } };
+  setUp(GAME, { signedIn: false });
+  await A.unlock("first-win");
+  A.reached("level-2");
+  A.reached("../x");
+  await A.unlock(7);
+  assert.deepEqual(heard, [["arcade:reached", "first-win"], ["arcade:reached", "level-2"]]);
+  assert.equal(posts().length, 0);
+  setUp(GAME);
+  A.reached("level-3");
+  await settle();
+  assert.equal(calls.length, 0);
+  globalThis.dispatchEvent = () => { throw new Error("no"); };
+  await A.unlock("first-win");
+  assert.equal(posts().length, 1);
+  delete globalThis.dispatchEvent;
+});

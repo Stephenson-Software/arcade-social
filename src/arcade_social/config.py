@@ -86,6 +86,7 @@ class Config(object):
         savesDatabaseMaxBytes=10 * 1024 * 1024 * 1024,
         hallOrigins=DEFAULT_HALL_ORIGINS,
         hallPresence="on",
+        numbersUrl="",
     ):
         parsed = urlparse(publicUrl)
         if parsed.scheme not in ("https", "http") or not parsed.hostname or parsed.path not in ("", "/"):
@@ -129,6 +130,10 @@ class Config(object):
         # The kill switch for live presence (RFC 0030): off answers every
         # listing with nobody and refuses new poses and opt-ins, without a hall deploy.
         self.hallPresence = hallPresence
+        # arcade's internal numbers page, shown to operators at /numbers; empty: no such page.
+        if numbersUrl and urlparse(numbersUrl).scheme not in ("http", "https"):
+            raise ConfigError("ARCADE_SOCIAL_NUMBERS_URL must be http(s)://host/path, got %r" % numbersUrl)
+        self.numbersUrl = numbersUrl
 
     def _hallOrigins(self, values):
         """The walkable hall's origins: https://host each, never a game's slug
@@ -187,6 +192,7 @@ class Config(object):
                 savesDatabaseMaxBytes=int(get("SAVES_DB_MAX_BYTES", str(10 * 1024 * 1024 * 1024))),
                 hallOrigins=_list(get("HALL_ORIGINS", ",".join(DEFAULT_HALL_ORIGINS))),
                 hallPresence=get("HALL_PRESENCE", "on"),
+                numbersUrl=get("NUMBERS_URL", ""),
             )
         except ValueError as e:
             if isinstance(e, ConfigError):

@@ -545,6 +545,7 @@ Environment variables, all optional:
 | `ARCADE_SOCIAL_DEFAULT_RETURN` | `https://danielstephenson.dev/play` | Where sign-in returns when `return` is missing or refused |
 | `ARCADE_SOCIAL_HOST` / `ARCADE_SOCIAL_PORT` | `0.0.0.0` / `8080` | Listen address |
 | `ARCADE_SOCIAL_HALL_PRESENCE` | `on` | Live presence in the hall (RFC 0030): `on`, or `off` to show nobody and refuse poses and opt-ins |
+| `ARCADE_SOCIAL_NUMBERS_URL` | (none) | arcade's internal numbers page, such as `http://arcade:8080/numbers`; shown to operators at `/numbers`. Empty: no such page |
 | `ARCADE_SOCIAL_SAVES` | `off` | Cloud saves: `off`, `readonly` or `on` (RFC 0016 §7) |
 | `ARCADE_SOCIAL_SAVES_ACCOUNTS` | (nobody) | Usernames that may enroll and upload, comma-separated; `*` for everyone |
 | `ARCADE_SOCIAL_SAVES_DB` | `/data/saves.sqlite3` | The cloud-saves database (a second file) |
@@ -619,6 +620,20 @@ docker exec arcade-social python -m arcade_social admin saves-usage someuser
 docker exec arcade-social python -m arcade_social admin saves-versions someuser night-ferry night-ferry-saves
 docker exec arcade-social python -m arcade_social admin saves-check
 ```
+
+### The numbers page
+
+`/numbers` shows a signed-in operator how the games are played: today so far, four weeks of days, and the last
+seven full days per game. arcade draws it from its own daily totals and this service's; no account, name or
+visitor is in it. Anyone else signed in gets the ordinary "Not found".
+
+### Activity for the weekly report
+
+`python -m arcade_social export-activity [--days 90]` prints how many scores were accepted, achievements
+unlocked and likes given, per game and UTC day, as JSON, with the
+whole days it covers (`from_day` to `to_day`, never further back than the submission log) and when it was made. arcade's `weekly-report` command puts them beside
+its play counts. It is a shell command only, never served: counts, with no account, name or score in them,
+and without accounts hidden from the boards.
 
 ## Decisions
 
