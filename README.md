@@ -704,6 +704,17 @@ Stephenson-Software/arcade#65, which adds `tags:` and `engine:` and keeps the fi
 update the hash in `tests/test_main.py`; until then this service would refuse a `games.yaml` arcade accepts
 (it keeps the last good registry while running, but would not start).
 
+A request goes `web` → `core` → `ports` ← the stores and clients:
+
+| Directory | What it holds |
+|---|---|
+| `src/arcade_social/web/` | HTTP. `guard.py` admits every API request; `api/` and `account/` have one file per area |
+| `src/arcade_social/core/` | The rules for scores, likes, the hall, accounts and operators, with no HTTP, SQLite, network or clock |
+| `src/arcade_social/ports/` | What the rules need from outside, one interface per file |
+
+To add an endpoint, add a line to `web/routes.py` and a function of that name in `web/api/`. The tests then check
+that nothing reaches it without passing the gate.
+
 ## Licence
 
 Stephenson Software Non-Commercial License (Stephenson-NC); see [LICENSE](LICENSE).

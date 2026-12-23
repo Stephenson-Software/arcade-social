@@ -21,19 +21,15 @@ import secrets
 import threading
 import time
 
+from arcade_social.core.hall import MAX_PEOPLE, Full  # noqa: F401
+
 TTL_SECONDS = 10
-# What one GET returns at most, newest first.
-MAX_PEOPLE = 50
 # Live entries held at most: beyond this a newcomer is refused until some expire.
 MAX_ENTRIES = 1000
 # |x| and |z| bound, in hall metres.
 MAX_COORDINATE = 200.0
 POSITION_STEP = 0.25
 YAW_STEP = math.pi / 18  # 10 degrees
-
-
-class Full(RuntimeError):
-    """Too many people are present already."""
 
 
 def quantise(x, z, yaw):
