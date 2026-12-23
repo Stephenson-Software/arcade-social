@@ -23,6 +23,7 @@ sign-in forms carry their own CSRF token (double-submit, `__Host-play_csrf`)
 and must come from the service's own origin.
 """
 
+import datetime
 import hmac
 import http.server
 import json
@@ -37,7 +38,7 @@ import traceback
 import types
 from urllib.parse import parse_qs, unquote, urlencode, urlparse, urlunparse
 
-from arcade_social import __version__, config as configModule, displaynames, origins, pages, ratelimit
+from arcade_social import __version__, activity, config as configModule, displaynames, numbers, origins, pages, ratelimit
 from arcade_social import presence as presenceModule
 from arcade_social import saves as savesModule
 from arcade_social.saves_store import SavesStore
@@ -1402,12 +1403,35 @@ def makeHandler(social):
                 ("POST", "/account/delete"): self.postDelete,
                 ("POST", "/account/presence"): self.postPresence,
                 ("POST", "/signout"): self.postSignOut,
+                ("GET", "/numbers"): self.pageNumbers,
             }.get((method, path))
             if route is None:
-                self._drain()
-                self._html(404, pages.message("Not found", "There is nothing here.", "/account", "Your account"))
+                self._noPage()
                 return
             route()
+
+        def _noPage(self):
+            self._drain()
+            self._html(404, pages.message("Not found", "There is nothing here.", "/account", "Your account"))
+
+        def pageNumbers(self):
+            """How the games are played, for an operator. Anyone else signed in
+            is told what an unknown address is told."""
+            username = self._signedIn() if config.numbersUrl else None
+            if config.numbersUrl and username is None:
+                self._redirect(self._withReturn("/signin", config.publicUrl + "/numbers"))
+                return
+            if not social.isOperator(username):
+                self._noPage()
+                return
+            half = activity.document(social.store, datetime.datetime.now(datetime.timezone.utc), numbers.DAYS)
+            try:
+                page = numbers.fetch(config.numbersUrl, half)
+            except numbers.NumbersUnavailable as e:
+                log("the numbers page is unavailable: %s" % e)
+                self._html(502, pages.message("No numbers", "The arcade gave no answer. Try again in a minute."))
+                return
+            self._html(200, page)
 
         def _return(self, fields=None):
             raw = fields.get("return") if fields is not None else self._param("return")

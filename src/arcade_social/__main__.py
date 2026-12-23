@@ -6,6 +6,7 @@
     python -m arcade_social backup-saves FILE        (online copy of the cloud-saves database)
     python -m arcade_social migrate                  (apply migrations and exit)
     python -m arcade_social check-config [--registry games.yaml] [--boards boards.yaml] [--saves saves.yaml]
+    python -m arcade_social export-activity [--days N]   (scores, unlocks and likes per game per day, as JSON)
     python -m arcade_social admin entry ID
     python -m arcade_social admin delete-entry ID
     python -m arcade_social admin exclude USERNAME [--reason TEXT]
@@ -22,11 +23,12 @@ ARCADE_SOCIAL_DB), so on the gateway they run inside the container:
 """
 
 import argparse
+import datetime
 import json
 import os
 import sys
 
-from arcade_social import __version__, boards, registry, savesconfig
+from arcade_social import __version__, activity, boards, registry, savesconfig
 from arcade_social.config import Config, ConfigError, log
 from arcade_social.saves_store import SavesStore
 from arcade_social.store import SchemaTooNew, Store
@@ -86,6 +88,14 @@ def backup(arguments):
         return 1
     _store().backup(arguments.file)
     print("backed up to %s" % arguments.file)
+    return 0
+
+
+def exportActivity(arguments):
+    now = datetime.datetime.now(datetime.timezone.utc)
+    days = min(arguments.days, Config.fromEnvironment().logRetentionDays)
+    export = activity.document(_store(), now, days)
+    print(json.dumps(export, sort_keys=True))
     return 0
 
 
@@ -195,6 +205,8 @@ def main(argv=None):
     backupSavesCommand = commands.add_parser("backup-saves", help="write an online copy of the saves database to FILE")
     backupSavesCommand.add_argument("file")
     commands.add_parser("migrate", help="apply schema migrations and exit")
+    export = commands.add_parser("export-activity", help="scores, unlocks and likes per game per UTC day, as JSON")
+    export.add_argument("--days", type=int, default=90, help="how many days, today included (default: %(default)s)")
     check = commands.add_parser("check-config", help="validate games.yaml, boards.yaml and saves.yaml")
     check.add_argument("--registry")
     check.add_argument("--boards")
@@ -230,6 +242,7 @@ def main(argv=None):
         "backup": backup,
         "backup-saves": backupSaves,
         "migrate": migrate,
+        "export-activity": exportActivity,
         "check-config": checkConfig,
         "admin": admin,
     }

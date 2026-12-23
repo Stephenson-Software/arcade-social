@@ -206,6 +206,7 @@ class Env(object):
         savesPlayerMaxBytes=10 * 1024 * 1024,
         savesStore=None,
         hallOrigins=(HALL, HALL_ARCADE),
+        numbersUrl="",
     ):
         self.fake = FakeUserAuth().start()
         self.registryPath = os.path.join(str(tmpPath), "games.yaml")
@@ -235,6 +236,7 @@ class Env(object):
             trustForwardedFor=True,
             defaultReturn=PORTAL + "/play",
             hallOrigins=hallOrigins,
+            numbersUrl=numbersUrl,
         )
         self.social = Social(self.config, store=store, savesStore=savesStore)
         self.server = makeServer(self.social, "127.0.0.1", 0)

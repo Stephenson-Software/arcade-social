@@ -27,6 +27,7 @@ under Node).
 |---|---|---|
 | `submit(board, value, run?)` (alias `submitScore`) | `POST /v1/scores/<board>` `{value, run?}` | the service's `{slug, board, best, improved, rank}`, or `null` |
 | `unlock(id)` | `POST /v1/achievements/<id>` `{}` (idempotent) | `{slug, achievement, unlocked, newlyUnlocked, unlockedAt}`, or `null` |
+| `reached(id)` | Announces a milestone to the page (an `arcade:reached` event); `unlock` does it too, signed in or not | — |
 | `whoami()` | `GET /v1/session` with credentials, cached for a minute | `{signedIn, displayName}`, or `null` when it cannot be known |
 | `top(board, limit = 10)` | `GET /v1/boards/<this game>/<board>?limit=` (public, `limit` 1–100) | the entries, or `[]` |
 | `signIn()` | Navigates the **top** window to `https://api.play.danielstephenson.dev/signin?return=<this page>` | — |
@@ -39,6 +40,11 @@ origin, under `arcade-best:<board>` (no other key is read, written or removed), 
 with the browser's site data. Where storage is blocked or full it lasts until the page is closed. A kept best
 is never uploaded; `submit` the score of the run that just ended, as before. A game that already saved a best
 under its own key should keep that key and show the better of the two.
+
+**Milestones.** `unlock` and `reached` dispatch `arcade:reached` on the page, with the id as its `detail`. On
+arcade, the page's own counter adds one to that day's total for the game, if the id is in the gateway's
+`config/arcade/milestones.json`; nothing says who reached it. Elsewhere nobody is listening. For an achievement a loaded save had already
+earned, call `unlock(id, true)`: the player is credited, and nothing is announced.
 
 **Fire-and-forget.** No call ever throws or rejects; the network calls' promises are there for a game that wants the answer,
 and a game that ignores them loses nothing. Writes carry `credentials: "include"`,

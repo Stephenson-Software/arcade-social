@@ -2,6 +2,7 @@
 """The command line: backup, migrate, check-config, operator tools; and the
 vendored registry parser staying byte-for-byte arcade's."""
 
+import datetime
 import hashlib
 import json
 import os
@@ -10,7 +11,7 @@ import pytest
 
 from arcade_social import __main__ as cli
 from arcade_social import boards
-from arcade_social.store import Store
+from arcade_social.store import Store, nowMillis
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
@@ -94,3 +95,40 @@ def test_a_newer_database_stops_the_cli(database, capsys):
     connection.close()
     assert cli.main(["migrate"]) == 1
     assert "schema version 99" in capsys.readouterr().err
+
+
+def test_export_activity_counts_per_game_and_day_and_names_nobody(database, capsys):
+    board = boards.load(os.path.join(ROOT, "examples", "boards.yaml")).get("fishe").boards["most-money"]
+    day = 86400 * 1000
+    midnight = (nowMillis() // day) * day
+    now = [midnight - 3 * day]
+    store = Store(database, clock=lambda: now[0])
+    alice, bob, boss = (store.ensurePlayer(name)["id"] for name in ("alice", "bob", "boss"))
+    store.exclude("boss", "tests")
+    store.like(alice, "cave")  # before the window asked for below
+    now[0] = midnight - 1  # the last instant of yesterday
+    for player in (alice, bob, boss):
+        store.submitScore(player, "fishe", board, 5)
+        store.unlock(player, "fishe", "first-catch")
+        store.like(player, "fishe")
+    store.logRefused(alice, "fishe", "most-money", 10**12, None, "out of range")
+    now[0] = midnight - day  # the first instant of yesterday
+    store.like(alice, "roam")
+    now[0] = midnight
+    store.submitScore(alice, "fishe", board, 7)
+    assert cli.main(["export-activity", "--days", "2"]) == 0
+    out = capsys.readouterr().out
+    dates = [datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).date().isoformat() for ms in (midnight - 1, midnight)]
+    export = json.loads(out)
+    assert export.pop("made_at")[:10] == dates[1]
+    assert export == {
+        "format": 1,
+        "from_day": dates[0],
+        "to_day": dates[1],
+        "games": {"roam": {dates[0]: {"likes": 1}}, "fishe": {dates[0]: {"scores": 2, "unlocks": 2, "likes": 2}, dates[1]: {"scores": 1}}},
+    }
+    assert "alice" not in out
+    # Never further back than the submission log is kept.
+    assert cli.main(["export-activity", "--days", "400"]) == 0
+    first = datetime.date.fromisoformat(dates[1]) - datetime.timedelta(days=89)
+    assert json.loads(capsys.readouterr().out)["from_day"] == first.isoformat()
