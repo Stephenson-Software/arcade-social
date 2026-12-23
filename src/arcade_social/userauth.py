@@ -33,43 +33,7 @@ import time
 import urllib.error
 import urllib.request
 
-
-class UserAuthError(Exception):
-    def __init__(self, message, status=None, retryAfter=None):
-        super().__init__(message)
-        self.message = message
-        self.status = status
-        self.retryAfter = retryAfter
-
-
-class Rejected(UserAuthError):
-    """401: wrong credentials, or a token that is expired, bad or revoked."""
-
-
-class Invalid(UserAuthError):
-    """400: UserAuth refused the input; the message is its own (safe to show)."""
-
-
-class Conflict(UserAuthError):
-    """409: the username (or email) is taken."""
-
-
-class Busy(UserAuthError):
-    """429: UserAuth's own rate limit, which sees this whole service as one client."""
-
-
-class Unavailable(UserAuthError):
-    """UserAuth could not be reached or failed (5xx, timeout, garbage)."""
-
-
-class Tokens(object):
-    __slots__ = ("access", "refresh", "username", "expiresAt")
-
-    def __init__(self, access, refresh, username, expiresAt):
-        self.access = access
-        self.refresh = refresh
-        self.username = username
-        self.expiresAt = expiresAt
+from arcade_social.core.identity import Busy, Conflict, Invalid, Rejected, Tokens, Unavailable, UserAuthError
 
 
 def _digest(token):
@@ -169,7 +133,9 @@ class UserAuthClient(object):
     # --- operations -----------------------------------------------------------
 
     def login(self, username, password, clientIp=None):
-        _, document = self._call("POST", "/login", {"username": username, "password": password}, clientIp=clientIp)
+        _, document = self._call(
+            "POST", "/login", {"username": username, "password": password}, clientIp=clientIp
+        )
         tokens = self._tokens(document)
         self._remember(tokens.access, tokens.username, tokens.expiresAt)
         return tokens
@@ -189,7 +155,9 @@ class UserAuthClient(object):
                 del self._refreshed[old]
             if key in self._refreshed:
                 return self._refreshed[key][0]
-            _, document = self._call("POST", "/token/refresh", {"refreshToken": refreshToken}, clientIp=clientIp)
+            _, document = self._call(
+                "POST", "/token/refresh", {"refreshToken": refreshToken}, clientIp=clientIp
+            )
             tokens = self._tokens(document)
             self._refreshed[key] = (tokens, now)
         self._remember(tokens.access, tokens.username, tokens.expiresAt)

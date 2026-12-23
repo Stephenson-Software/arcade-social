@@ -351,7 +351,7 @@ def test_export_holds_everything(env):
 
 
 def test_export_writes_json_exactly_as_json_dumps(tmp_path):
-    from arcade_social import server
+    from arcade_social.web import jsonout
 
     sample = {
         "b": [1, 2.5, None, True, {"z": [], "y": {}, "x": "caf\u00e9 \"q\""}],
@@ -361,11 +361,11 @@ def test_export_writes_json_exactly_as_json_dumps(tmp_path):
         "n": 0,
     }
     out = io.BytesIO()
-    server._writeJson(out, sample)
+    jsonout.writeJson(out, sample)
     assert out.getvalue().decode("utf-8") == json.dumps(sample, indent=2, sort_keys=True)
     lazy = dict(sample, b=(item for item in sample["b"]), empty=(item for item in ()))
     out = io.BytesIO()
-    server._writeJson(out, lazy)
+    jsonout.writeJson(out, lazy)
     assert out.getvalue().decode("utf-8") == json.dumps(sample, indent=2, sort_keys=True)
 
 

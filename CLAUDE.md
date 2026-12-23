@@ -49,7 +49,12 @@ CI (`.github/workflows/test.yml`, workflow **Test**) has three jobs: `test` (mat
 ```
 src/arcade_social/
   __main__.py      CLI: serve, migrate, backup, backup-saves, check-config, admin
-  server.py        HTTP routes
+  server.py        puts the pieces together (Social), starts the server
+  web/             HTTP: guard.py admits every API request, session.py/cookies.py/csrf.py are the sign-in boundary,
+                   routes.py lists the API, api/ and account/ (the pages) have one file per area
+  core/            the rules: no HTTP, SQLite, network or clock; a refusal is core.refused.Refused
+  ports/           what the rules need from outside, one interface per file (Store fits four of them)
+  adapters/        stored_names.py: display names behind their port
   userauth.py      UserAuth client (validate, refresh coalescing)
   origins.py       which origins may call with credentials (from arcade's games.yaml)
   registry.py      VENDORED byte-for-byte from arcade (src/arcade/registry.py)
@@ -84,6 +89,7 @@ CHANGELOG.md       Keep a Changelog
 **Don't:**
 - Don't hand-edit `src/arcade_social/registry.py`. When arcade's registry changes, re-vendor the whole file and update the pinned hash in `tests/test_main.py`.
 - Don't bump `__version__` in `src/arcade_social/__init__.py`, tag, or cut releases by hand. Releases and the following `.dev0` bump are made by the release automation.
+- Don't import a store, client or clock in `core/`, or answer an API route without `web/guard.py`. `tests/test_core_ports.py` checks both.
 - Don't weaken the sign-in boundary: `__Host-` HttpOnly cookies, the allowed-origin check, `X-Play-Client: 1` and CSRF tokens on writes.
 - Don't enable cloud saves by default. `ARCADE_SOCIAL_SAVES` stays `off` unless set.
 - Don't commit SQLite files or `/data/`. `.gitignore` covers them.
