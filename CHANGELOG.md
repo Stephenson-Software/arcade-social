@@ -5,6 +5,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-22
+
 ### Added
 
 - `clients/js/arcade-scores.js` 0.2.0: `keepBest` and `personalBest` keep a personal best in the player's
