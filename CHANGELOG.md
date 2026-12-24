@@ -5,6 +5,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-23
+
 ### Added
 
 - `/numbers`: how the games are played, for operators only, drawn by arcade (`ARCADE_SOCIAL_NUMBERS_URL`; off
